@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scoreboard VS Shake</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  .scoreboard-container {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    background: rgba(0,0,0,0.2);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+  }
+
+  .player {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 150px;
+  }
+
+  .player input.name {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .player input.name:focus {
+    outline: none;
+    border-bottom: 2px solid white;
+  }
+
+  .score {
+    margin: 20px 0;
+    font-size: 48px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  .score:active { transform: scale(1.1); }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    font-size: 24px;
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .btn:hover { 
+    background: rgba(255,255,255,0.4); 
+    transform: scale(1.2); 
+  }
+
+  .add-input {
+    margin-top: 10px;
+    width: 110px;
+    height: 40px;
+    border-radius: 10px;
+    border: none;
+    text-align: center;
+    font-size: 18px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    appearance: textfield;
+  }
+
+  .add-input:focus {
+    outline: none;
+    background: rgba(255,255,255,0.35);
+  }
+
+  .add-input::-webkit-outer-spin-button,
+  .add-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .add-input[type=number] {
+    -moz-appearance: textfield;
+  }
+
+  .winner {
+    text-shadow: 0 0 10px cyan, 0 0 20px cyan, 0 0 30px cyan;
+    font-size: 28px !important;
+  }
+
+  .tie {
+    text-shadow: 0 0 10px hotpink, 0 0 20px hotpink, 0 0 30px hotpink;
+    font-size: 28px !important;
+  }
+
+  .vs {
+    font-size: 36px;
+    font-weight: bold;
+    user-select: none;
+  }
+
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+    100% { transform: translateX(0); }
+  }
+
+  .shake { animation: shake 0.3s; }
+
+  @media (max-width: 600px) {
+    .scoreboard-container { 
+      flex-direction: column; 
+      gap: 20px; 
+      padding: 20px; 
+    }
+    .btn { width: 60px; height: 60px; font-size: 28px; }
+    .score { font-size: 56px; }
+    .vs { font-size: 48px; }
+    .player { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scoreboard-container">
+  <div class="player" id="player1">
+    <input type="text" class="name" value="ARTUR">
+    <div class="score" id="score1">0</div>
+    <div class="controls">
+      <button class="btn" data-target="score1" data-change="1">+</button>
+      <button class="btn" data-target="score1" data-change="-">-</button>
+    </div>
+    <input type="number" class="add-input">
+  </div>
+
+  <div class="vs" id="vs">VS</div>
+
+  <div class="player" id="player2">
+    <input type="text" class="name" value="KAMI">
+    <div class="score" id="score2">0</div>
+    <div class="controls">
+      <button class="btn" data-target="score2" data-change="1">+</button>
+      <button class="btn" data-target="score2" data-change="-">-</button>
+    </div>
+    <input type="number" class="add-input">
+  </div>
+</div>
+
+<script>
+const players = [
+  { scoreEl: document.getElementById('score1'), nameEl: document.querySelector('#player1 input.name'), inputEl: document.querySelector('#player1 .add-input'), value: 0 },
+  { scoreEl: document.getElementById('score2'), nameEl: document.querySelector('#player2 input.name'), inputEl: document.querySelector('#player2 .add-input'), value: 0 }
+];
+
+const vsEl = document.getElementById('vs');
+
+// Wczytanie zapisanych punktów i imion
+players.forEach((p, index) => {
+  const savedScore = localStorage.getItem('score' + index);
+  const savedName = localStorage.getItem('name' + index);
+  if (savedScore !== null) { p.value = parseInt(savedScore); p.scoreEl.textContent = p.value; }
+  if (savedName !== null) { p.nameEl.value = savedName; }
+});
+
+function updateWinner() {
+  const maxScore = Math.max(players[0].value, players[1].value);
+  const scoresEqual = players[0].value === players[1].value && maxScore > 0;
+  players.forEach(p => p.nameEl.classList.remove('winner', 'tie'));
+
+  if (scoresEqual) {
+    players.forEach(p => p.nameEl.classList.add('tie'));
+    vsEl.classList.add('shake');
+    setTimeout(() => vsEl.classList.remove('shake'), 300);
+  } else {
+    players.forEach(p => { if (p.value === maxScore && maxScore > 0) p.nameEl.classList.add('winner'); });
+  }
+}
+
+function saveState() {
+  players.forEach((p, index) => {
+    localStorage.setItem('score' + index, p.value);
+    localStorage.setItem('name' + index, p.nameEl.value);
+  });
+}
+
+players.forEach(p => {
+
+  p.scoreEl.addEventListener('click', () => {
+    const newScore = prompt('Wpisz punkty:', p.value);
+    if (!isNaN(newScore)) {
+      p.value = parseInt(newScore);
+      p.scoreEl.textContent = p.value;
+      updateWinner();
+      saveState();
+    }
+  });
+
+  p.inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const addValue = parseInt(p.inputEl.value);
+      if (!isNaN(addValue)) {
+        p.value += addValue;
+        if (p.value < 0) p.value = 0;
+        p.scoreEl.textContent = p.value;
+        updateWinner();
+        saveState();
+      }
+      p.inputEl.value = '';
+    }
+  });
+
+  p.nameEl.addEventListener('change', saveState);
+});
+
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.dataset.target);
+    const player = players.find(p => p.scoreEl === target);
+    let change = btn.dataset.change === '-' ? -1 : parseInt(btn.dataset.change);
+    player.value += change;
+    if (player.value < 0) player.value = 0;
+    player.scoreEl.textContent = player.value;
+    updateWinner();
+    saveState();
+  });
+});
+</script>
+
+</body>
+</html>
